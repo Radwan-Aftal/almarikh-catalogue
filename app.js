@@ -1,0 +1,79 @@
+{
+const D=window.CAT, C=D.cfg, $=i=>document.getElementById(i), root=document.documentElement;
+const T={en:{title:'Wholesale stationery, art and craft supplies',sample:n=>`Sample with ${n} items. Search a name or an item code, then send your order in one message.`,count:(n,c)=>`${n} items in ${c} categories. Search a name or an item code, then send your order in one message.`,photo:'Photo',nophoto:'No photo yet',search:'Search products or codes',ph:'Search a product or code',sort:'Sort',s:['Catalogue order','Price, low to high','Price, high to low'],all:'All products',allin:'All',items:n=>n==1?'1 item':`${n} items`,opts:n=>`${n} options`,from:'from',add:'Add to order',choose:'Choose options',ask:'Ask for price',ctn:'Carton of',inn:'Box of',more:'Show more',none:q=>`Nothing found for “${q}”. Try the item code, or one word of the name.`,order:'Your order',view:(n,t)=>t?`View order: ${n} lines, AED ${t}`:`View order: ${n} lines`,total:'Total',est:'Estimate in AED. Al Marikh confirms stock and the final price.',noprice:'Lines without a price are quoted by Al Marikh.',wa:'Send on WhatsApp',copy:'Copy order',copied:'Copied',clear:'Empty the order',shop:'Shop or company name',close:'Close',qty:'Quantity',less:'Less',plus:'More',box:'box',foot:'Prices in UAE dirhams. Photos show the product or its assortment; colours can vary by batch.',u:{piece:'piece',dozen:'dozen',packet:'packet',box:'box',carton:'carton',set:'set',roll:'roll',kg:'kg',sheet:'sheet',bag:'bag',unclear:'unit'},us:{piece:'pieces',dozen:'dozen',packet:'packets',box:'boxes',carton:'cartons',set:'sets',roll:'rolls',kg:'kg',sheet:'sheets',bag:'bags',unclear:''},other:'العربية'},
+ar:{title:'قرطاسية وأدوات رسم وأشغال بالجملة',sample:n=>`عينة من ${n} صنفًا. ابحث بالاسم أو برقم الصنف، ثم أرسل طلبك في رسالة واحدة.`,count:(n,c)=>`${n} صنفًا في ${c} قسمًا. ابحث بالاسم أو برقم الصنف، ثم أرسل طلبك في رسالة واحدة.`,photo:'صورة',nophoto:'لا توجد صورة بعد',search:'ابحث عن منتج أو رقم صنف',ph:'اسم المنتج أو رقم الصنف',sort:'ترتيب',s:['ترتيب الكتالوج','السعر من الأقل','السعر من الأعلى'],all:'كل المنتجات',allin:'الكل',items:n=>`${n} صنف`,opts:n=>`${n} خيارات`,from:'من',add:'أضف إلى الطلب',choose:'اختر النوع',ask:'اسأل عن السعر',ctn:'الكرتون',inn:'العلبة',more:'عرض المزيد',none:q=>`لا توجد نتائج لـ «${q}». جرّب رقم الصنف أو كلمة واحدة من الاسم.`,order:'طلبك',view:(n,t)=>t?`عرض الطلب: ${n} أصناف، ${t} درهم`:`عرض الطلب: ${n} أصناف`,total:'المجموع',est:'المجموع تقديري بالدرهم. تؤكد المريخ التوفر والسعر النهائي.',noprice:'الأصناف بدون سعر تسعّرها المريخ.',wa:'إرسال عبر واتساب',copy:'نسخ الطلب',copied:'تم النسخ',clear:'إفراغ الطلب',shop:'اسم المحل أو الشركة',close:'إغلاق',qty:'الكمية',less:'أقل',plus:'أكثر',box:'علبة',foot:'الأسعار بالدرهم الإماراتي. الصور توضح المنتج أو تشكيلته وقد تختلف الألوان بين الدفعات.',u:{piece:'حبة',dozen:'درزن',packet:'باكيت',box:'علبة',carton:'كرتون',set:'طقم',roll:'رول',kg:'كغ',sheet:'ورقة',bag:'كيس',unclear:'وحدة'},us:{piece:'حبة',dozen:'درزن',packet:'باكيت',box:'علبة',carton:'كرتون',set:'طقم',roll:'رول',kg:'كغ',sheet:'ورقة',bag:'كيس',unclear:''},other:'English'}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('marikh.'+k))??d}catch{return d}}, put=(k,v)=>{try{localStorage.setItem('marikh.'+k,JSON.stringify(v))}catch{}};
+let lang=get('lang',(navigator.language||'').startsWith('ar')?'ar':'en'), cart=get('cart',{}), q='', dep=-1, cat=0, lim=48, sort=0;
+const L=()=>T[lang], pick=(a,b)=>lang==='ar'?b||a:a;
+const money=v=>v.toLocaleString('en',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
+// index
+const item={};D.cards.forEach((c,i)=>{c.i=i;c.it.forEach(x=>{item[x.id]=x;x.card=c})});
+for(const k of Object.keys(cart))if(!item[k])delete cart[k];
+const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u064b-\u065f\u0300-\u036f]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+const cats=Object.fromEntries(D.cats.map(c=>[c.k,c]));
+D.cards.forEach(c=>{const k=cats[c.c];c.hay=norm([k.en,k.ar,...c.it.flatMap(x=>[x.code,x.code.replace(/\W/g,''),x.en,x.ar,x.size,x.color,x.det])].join(' '))});
+const cell=(dir,a)=>[`url(${dir}/${a[0]}.webp)`,`${a[3]*100}% ${a[4]*100}%`,`${a[3]>1?a[1]/(a[3]-1)*100:0}% ${a[4]>1?a[2]/(a[4]-1)*100:0}%`];
+const photo=(p,alt,big)=>{if(!p)return `<span class="ph no">${L().nophoto}</span>`;
+ // online the photos sit on sheets; the sharp one loads over the small one when an item opens
+ const t=D.atlas&&D.atlas[p]?[big&&D.big&&D.big[p]&&cell('big',D.big[p]),cell('sheets',D.atlas[p])].filter(Boolean):0;
+ const s=t?['image','size','position'].map((k,i)=>`background-${k}:${t.map(x=>x[i]).join(',')}`).join(';'):`background-image:url('${D.one?'data:image/webp;base64,'+D.one[p]:'img/'+encodeURIComponent(p)}')`;
+ return `<span class="ph" role="img" aria-label="${esc(alt)}" style="${s}"></span>`};
+const conv=(n,from,to)=>{if(!n||!from)return 0;if(from===to)return n;if(from==='piece'&&to==='dozen'&&n%12===0)return n/12;if(from==='dozen'&&to==='piece')return n*12;return 0};
+const priced=x=>C.prices&&x.p!=null;
+const priceLine=x=>priced(x)?`<b class="n">AED ${money(x.p)}</b> / ${L().u[x.b]}`:`<b>${L().ask}</b>`;
+const pack=x=>{const o=[];if(x.inn&&x.innU!=='carton')o.push(`${L().inn} <bdi>${x.inn}</bdi>`);if(x.ctn)o.push(`${L().ctn} <bdi>${x.ctn}</bdi> ${L().us[x.ctnU]||''}`);return o.join(lang==='ar'?'، ':', ')};
+const lab=x=>[x.size,x.color].filter(Boolean).join(', '),label=x=>{const l=lab(x);return l&&x.card.it.filter(y=>lab(y)===l).length===1?l:pick(x.en,x.ar)};
+const step=x=>`<div class="step" data-id="${esc(x.id)}"><button type="button" data-d="-1" aria-label="${L().less}">−</button><input inputmode="numeric" type="number" min="0" value="${cart[x.id]||0}" aria-label="${L().qty} ${esc(x.code)}"><button type="button" data-d="1" aria-label="${L().plus}">+</button></div>`;
+const actOf=c=>{const x=c.it[0];return c.it.length>1?`<button class="btn" type="button" data-open="${c.i}">${L().choose}</button>`:cart[x.id]?step(x):`<button class="btn" type="button" data-add="${esc(x.id)}">${L().add}</button>`};
+const card=c=>{const x=c.it[0],m=c.it.length>1,ps=c.it.filter(priced).map(y=>y.p),lo=ps.length?c.it.filter(priced).reduce((a,b)=>b.p<a.p?b:a):x;
+ return `<article class="card" data-c="${c.i}"><button class="open" type="button" data-open="${c.i}"><span class="pic">${photo(c.ph[0],pick(x.en,x.ar))}${m?`<em>${L().opts(c.it.length)}</em>`:''}</span><span class="nm">${esc(m?pick(c.en,c.ar):pick(x.en,x.ar))}</span><span class="cd"><bdi>${esc(x.code)}</bdi>${m?` … <bdi>${esc(c.it.at(-1).code)}</bdi>`:''}</span></button><p class="pr">${m&&new Set(ps).size>1?L().from+' ':''}${priceLine(lo)}</p>${m?'':`<p class="pk">${pack(x)}</p>`}<div class="act">${actOf(c)}</div></article>`};
+const result=()=>{let r=D.cards;const ws=norm(q).split(/\s+/).filter(Boolean);
+ if(ws.length)r=r.filter(c=>ws.every(w=>c.hay.includes(w)));else if(cat)r=r.filter(c=>c.c===cat);else if(dep>=0)r=r.filter(c=>D.depts[dep].cats.includes(c.c));
+ if(sort){const v=c=>{const p=c.it.filter(priced).map(x=>x.p);return p.length?Math.min(...p):sort===1?1e9:-1};r=[...r].sort((a,b)=>sort===1?v(a)-v(b):v(b)-v(a))}return r};
+const grid=()=>{const r=result(),n=r.reduce((s,c)=>s+c.it.length,0);
+ $('here').innerHTML=(q?`<bdi>“${esc(q)}”</bdi>`:cat?esc(pick(cats[cat].en,cats[cat].ar)):dep>=0?esc(pick(D.depts[dep].en,D.depts[dep].ar)):L().all)+`<small>${L().items(n)}</small>`;
+ $('grid').innerHTML=r.slice(0,lim).map(card).join('');$('none').hidden=!!r.length;$('none').textContent=r.length?'':L().none(q);$('more').hidden=r.length<=lim;$('more').textContent=L().more};
+const rails=()=>{$('depts').innerHTML=[{en:T.en.all,ar:T.ar.all}].concat(D.depts).map((d,i)=>`<button type="button" data-dep="${i-1}" aria-pressed="${!q&&dep===i-1}">${esc(pick(d.en,d.ar))}</button>`).join('');
+ const s=dep>=0&&D.depts[dep].cats.length>1;$('cats').hidden=!s;if(s)$('cats').innerHTML=`<button type="button" data-cat="0" aria-pressed="${!cat}">${L().allin}</button>`+D.depts[dep].cats.map(k=>`<button type="button" data-cat="${k}" aria-pressed="${cat===k}">${esc(pick(cats[k].en,cats[k].ar))}</button>`).join('');
+ document.querySelectorAll('.rail [aria-pressed=true]').forEach(b=>{const p=b.parentElement,r=p.getBoundingClientRect(),x=b.getBoundingClientRect();if(x.left<r.left+16)p.scrollLeft-=r.left+16-x.left;else if(x.right>r.right-16)p.scrollLeft+=x.right-r.right+16})};
+const wall=()=>{const b=root.dataset.look==='b';const w=b?D.depts.map((d,i)=>({p:d.ph,n:pick(d.en,d.ar),a:`data-dep="${i}"`})):D.wall.map(i=>D.cards[i]).filter(Boolean).map(c=>({p:c.ph[0],n:pick(c.en||c.it[0].en,c.ar||c.it[0].ar),a:`data-open="${c.i}"`}));
+ $('wall').innerHTML=w.map(x=>`<button type="button" ${x.a} aria-label="${esc(x.n)}">${photo(x.p,'')}<span>${esc(x.n)}</span></button>`).join('')};
+const lines=()=>Object.keys(cart).map(k=>item[k]);
+const total=()=>lines().reduce((s,x)=>s+(priced(x)?x.p*cart[x.id]:0),0);
+const badge=()=>{const n=lines().length,t=total();$('cart').hidden=!n;$('cart').textContent=L().view(n,t?money(t):'')};
+const say=()=>{const s=($('shop')?.value||get('shop','')).trim();return [`${L().order}${s?': '+s:''}`,...lines().map(x=>`${x.code} | ${pick(x.en,x.ar)} | ${cart[x.id]} ${(cart[x.id]>1&&L().us[x.b])||L().u[x.b]}${priced(x)?` x ${money(x.p)} = ${money(x.p*cart[x.id])}`:''}`),...(total()?[`${L().total}: AED ${money(total())}`]:[])].join('\n')};
+const waHref=()=>`https://wa.me/${C.wa||''}?text=${encodeURIComponent(say())}`;
+const drawOrder=()=>{$('orderIn').innerHTML=`<div class="dl"><div class="dt"><h3>${L().order}</h3><button class="x" type="button" data-x aria-label="${L().close}">✕</button></div>${lines().map(x=>`<div class="ln">${photo(x.card.ph[0],'')}<div><b>${esc(pick(x.en,x.ar))}</b><p class="pk"><bdi>${esc(x.code)}</bdi> ${priced(x)?`· ${priceLine(x)}`:''}</p></div>${step(x)}</div>`).join('')}${total()?`<div class="sum"><span>${L().total}</span><span class="n">AED ${money(total())}</span></div>`:''}<p class="note">${L().est}${lines().some(x=>!priced(x))?' '+L().noprice:''}</p><label class="fld">${L().shop}<input id="shop" autocomplete="organization" value="${esc(get('shop',''))}"></label><div class="two"><a class="btn wa" id="wa" target="_blank" rel="noopener" href="${esc(waHref())}">${L().wa}</a><button class="btn" type="button" id="copy">${L().copy}</button><button class="btn" type="button" id="clear" style="border-color:transparent">${L().clear}</button></div></div>`};
+let openC=null;
+const drawItem=c=>{openC=c;const x=c.it[0],m=c.it.length>1;$('itemIn').innerHTML=`<div class="dl"><div class="dt"><h3>${esc(m?pick(c.en,c.ar):pick(x.en,x.ar))}</h3><button class="x" type="button" data-x aria-label="${L().close}">✕</button></div>${c.ph.length?`<div class="pics">${c.ph.map(p=>`<div class="shot">${photo(p,pick(x.en,x.ar),1)}</div>`).join('')}</div>`:''}${c.ph.length>1?`<div class="minis">${c.ph.map((p,i)=>`<button type="button" data-shot="${i}" aria-label="${L().photo} ${i+1}">${photo(p,'')}</button>`).join('')}</div>`:''}${c.it.map(x=>{const per=x.b,inn=conv(x.inn,x.innU,per),ct=conv(x.ctn,x.ctnU,per);return `<div class="opt"><div><b>${esc(m?label(x):x.code)}</b><p class="pk">${m?`<bdi>${esc(x.code)}</bdi>`:''}${x.det?` ${esc(x.det)}`:''}${!m&&(x.size||x.color)?' '+esc(label(x)):''}</p><p class="pr">${priceLine(x)}${C.prices&&x.p2!=null?` <span class="n">· AED ${money(x.p2)} / ${L().u[x.p2b]||x.p2b}${x.p2u?` (${x.p2u})`:''}</span>`:''}</p><p class="pk">${pack(x)}</p></div>${step(x)}${inn>1||ct>1?`<div class="quick">${inn>1?`<button type="button" data-q="${esc(x.id)}" data-n="${inn}">+ ${L().u.box} (${inn})</button>`:''}${ct>1?`<button type="button" data-q="${esc(x.id)}" data-n="${ct}">+ ${L().u.carton} (${ct})</button>`:''}</div>`:''}</div>`}).join('')}</div>`};
+const set=(id,n)=>{n=Math.max(0,Math.min(99999,Math.floor(+n)||0));if(n)cart[id]=n;else delete cart[id];put('cart',cart);badge();
+ document.querySelectorAll('.step').forEach(s=>{if(s.dataset.id===id&&s.lastElementChild.previousElementSibling!==document.activeElement)s.querySelector('input').value=n});
+ const c=item[id].card,el=document.querySelector(`.card[data-c="${c.i}"] .act`);if(el&&c.it.length===1&&(!n||!el.querySelector('.step')))el.innerHTML=actOf(c);
+ if($('order').open){const s=$('orderIn').querySelector('.sum .n');if(!n||!s){lines().length?drawOrder():$('order').close()}else{s.textContent='AED '+money(total());$('wa').href=waHref()}}};
+const draw=()=>{root.lang=lang;root.dir=lang==='ar'?'rtl':'ltr';document.querySelectorAll('[data-t]').forEach(e=>e.textContent=L()[e.dataset.t]);$('lang').textContent=L().other;$('q').placeholder=L().ph;$('count').textContent=C.sample?L().sample(Object.keys(item).length):L().count(Object.keys(item).length.toLocaleString('en'),D.cats.length);[...$('sort').options].forEach((o,i)=>o.textContent=L().s[i]);wall();rails();grid();badge()};
+const go=(d,k)=>{q='';$('q').value='';dep=d;cat=k;lim=48;const h=k?'cat-'+k:d>=0?'dept-'+(d+1):'all';if(location.hash!=='#'+h)location.hash=h;rails();grid()};
+const route=()=>{const m=location.hash.match(/^#(cat|dept)-(\d+)$/);if(!m){dep=-1;cat=0}else if(m[1]==='cat'&&cats[+m[2]]){cat=+m[2];dep=D.depts.findIndex(d=>d.cats.includes(cat))}else{dep=Math.min(D.depts.length-1,m[2]-1);cat=0}lim=48;rails();grid()};
+document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t){if(e.target.tagName==='DIALOG')e.target.close();return}const s=t.dataset;
+ if(s.dep!=null){go(+s.dep,0);if(t.closest('#wall'))$('bar').scrollIntoView();else if(scrollY>$('bar').offsetTop)scrollTo(0,$('bar').offsetTop)}
+ else if(s.cat!=null){go(dep,+s.cat);if(scrollY>$('bar').offsetTop)scrollTo(0,$('bar').offsetTop)}
+ else if(s.shot!=null)$('itemIn').querySelectorAll('.shot')[+s.shot].scrollIntoView({block:'nearest',inline:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ else if(s.open!=null){drawItem(D.cards[+s.open]);$('item').showModal();$('item').scrollTop=0}
+ else if(s.add){const x=item[s.add];set(s.add,1);document.querySelector(`.card[data-c="${x.card.i}"] input`)?.focus()}
+ else if(s.d&&t.parentElement.dataset.id){const id=t.parentElement.dataset.id;set(id,(cart[id]||0)+ +s.d)}
+ else if(s.q)set(s.q,(cart[s.q]||0)+ +s.n)
+ else if('x' in s)t.closest('dialog').close()
+ else if(s.look){root.dataset.look=s.look;put('look',s.look);looks();wall()}
+ else if(t.id==='lang'){lang=lang==='ar'?'en':'ar';put('lang',lang);draw()}
+ else if(t.id==='more'){lim+=48;grid()}
+ else if(t.id==='cart'){drawOrder();$('order').showModal()}
+ else if(t.id==='clear'){for(const k of Object.keys(cart))set(k,0)}
+ else if(t.id==='copy')(navigator.clipboard?.writeText(say())??Promise.reject()).then(()=>t.textContent=L().copied,()=>{const a=document.createElement('textarea');a.value=say();a.rows=6;a.style.width='100%';t.after(a);a.select()})});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'){q=t.value.trim();lim=48;rails();grid();if(q&&scrollY<$('bar').offsetTop-160&&innerWidth<900)$('q').scrollIntoView({block:'start'})}else if(t.id==='shop'){put('shop',t.value);$('wa').href=waHref()}else if(t.parentElement?.dataset.id&&t.value!=='')set(t.parentElement.dataset.id,t.value)});
+document.addEventListener('focusout',e=>{const t=e.target;if(t.matches?.('.step input')&&t.value==='')set(t.parentElement.dataset.id,0)});
+$('sort').addEventListener('change',e=>{sort=+e.target.value;grid()});
+addEventListener('hashchange',route);
+const looks=()=>{$('looks').innerHTML=[['a','Red wall'],['b','White shelf'],['c','Yellow']].map(([k,n])=>`<button type="button" data-look="${k}" aria-pressed="${root.dataset.look===k}">${n}</button>`).join('')};
+root.dataset.look=C.pickLook?get('look',C.look||'a'):C.look||'a';if(C.pickLook){$('looks').hidden=false;looks()}
+draw();route();
+}

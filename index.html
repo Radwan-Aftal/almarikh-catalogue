@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-look="a">
+<head>
+<meta charset="utf-8">
+<title>Al Marikh wholesale catalogue</title>
+<meta name="description" content="Wholesale stationery, art and craft supplies in English and Arabic.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Al Marikh wholesale catalogue">
+<meta property="og:description" content="Wholesale stationery, art and craft supplies. قرطاسية وأدوات رسم وأشغال بالجملة">
+<meta property="og:image" content="https://radwan-aftal.github.io/almarikh-catalogue/share.jpg">
+<meta property="og:url" content="https://radwan-aftal.github.io/almarikh-catalogue/">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<noscript><p style="padding:24px;font:18px/1.5 sans-serif">This preview cannot run the catalogue. Open the file in Chrome or another web browser.<br><span lang="ar" dir="rtl">هذه المعاينة لا تعرض الكتالوج. افتح الملف في متصفح مثل كروم.</span></p></noscript>
+<div id="looks" role="group" aria-label="Look" hidden></div>
+<header id="top">
+  <nav>
+    <a href="#all" class="mark"><b>Al Marikh</b><b lang="ar">المريخ</b></a>
+    <button id="lang" type="button"></button>
+  </nav>
+  <div class="hero">
+    <div class="say">
+      <h1 data-t="title"></h1>
+      <p id="count"></p>
+      <label class="find"><span class="vh" data-t="search"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+        <input id="q" type="search" autocomplete="off" enterkeyhint="search"></label>
+    </div>
+    <div class="wall" id="wall"></div>
+  </div>
+</header>
+<div class="bar" id="bar">
+  <div class="rail" id="depts" role="group"></div>
+  <div class="rail sub" id="cats" role="group"></div>
+</div>
+<main>
+  <div class="head"><h2 id="here"></h2>
+    <label class="sort"><span data-t="sort"></span><select id="sort"><option value="0"></option><option value="1"></option><option value="2"></option></select></label></div>
+  <div class="grid" id="grid"></div>
+  <p id="none" hidden></p>
+  <button id="more" type="button" hidden></button>
+</main>
+<footer><b>Al Marikh International General Trading Co. L.L.C</b><span data-t="foot"></span></footer>
+<button id="cart" type="button" hidden></button>
+<dialog id="item"><div id="itemIn"></div></dialog>
+<dialog id="order"><div id="orderIn"></div></dialog>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
